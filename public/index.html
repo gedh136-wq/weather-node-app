@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyCast Pro Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;700&display=swap');
+        body { font-family: 'Plus+Jakarta+Sans', sans-serif; background-color: #0b0e14; color: #fff; }
+        .glass-card { background: rgba(23, 27, 34, 0.8); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.05); }
+        .search-bar { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255,255,255,0.1); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <!-- Sidebar / Search Section -->
+        <div class="glass-card p-8 rounded-[2rem] flex flex-col justify-between">
+            <div>
+                <div class="flex items-center gap-3 mb-10">
+                    <div class="bg-blue-600 p-2 rounded-xl"><i class="fas fa-bolt text-white"></i></div>
+                    <h1 class="text-xl font-bold tracking-tight">SkyCast <span class="text-blue-500">Pro</span></h1>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="relative">
+                        <input type="text" id="cityInput" placeholder="Search city..." 
+                               class="search-bar w-full py-3 px-4 rounded-xl outline-none focus:border-blue-500 transition">
+                        <button onclick="getManualWeather()" class="absolute right-3 top-3 text-blue-500"><i class="fas fa-search"></i></button>
+                    </div>
+                    <button onclick="getAutoLocation()" class="w-full py-3 rounded-xl bg-white/5 hover:bg-white/10 transition text-sm font-medium flex items-center justify-center gap-2">
+                        <i class="fas fa-location-crosshairs text-blue-400"></i> Use My Location
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-10 opacity-40 text-xs">
+                © 2026 SkyCast Engineering <br> All Live Data Verified
+            </div>
+        </div>
+
+        <!-- Main Stats Section -->
+        <div class="md:col-span-2 glass-card p-8 rounded-[2rem] relative overflow-hidden">
+            <div id="welcome" class="h-full flex flex-col items-center justify-center text-center">
+                <i class="fas fa-cloud-sun-rain text-6xl text-blue-500/20 mb-4"></i>
+                <h2 class="text-2xl font-bold">Welcome to SkyCast</h2>
+                <p class="text-gray-400 max-w-xs mx-auto mt-2">Enter a city or use auto-detect to view professional weather analytics.</p>
+            </div>
+
+            <div id="weatherContent" class="hidden">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h2 id="cityName" class="text-4xl font-bold tracking-tight">---</h2>
+                        <p id="desc" class="text-blue-400 font-medium capitalize mt-1">---</p>
+                    </div>
+                    <div id="temp" class="text-7xl font-bold">0°</div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mt-12">
+                    <div class="bg-white/5 p-6 rounded-3xl border border-white/5">
+                        <i class="fas fa-droplet text-blue-400 mb-3 text-xl"></i>
+                        <p class="text-xs text-gray-500 uppercase tracking-widest">Humidity</p>
+                        <p id="humidity" class="text-2xl font-bold">--%</p>
+                    </div>
+                    <div class="bg-white/5 p-6 rounded-3xl border border-white/5">
+                        <i class="fas fa-wind text-blue-400 mb-3 text-xl"></i>
+                        <p class="text-xs text-gray-500 uppercase tracking-widest">Wind Speed</p>
+                        <p id="wind" class="text-2xl font-bold">-- m/s</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function updateWeather(url) {
+            const welcome = document.getElementById('welcome');
+            const content = document.getElementById('weatherContent');
+            
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                
+                if(res.ok) {
+                    welcome.classList.add('hidden');
+                    content.classList.remove('hidden');
+                    
+                    document.getElementById('cityName').innerText = data.name;
+                    document.getElementById('temp').innerText = Math.round(data.main.temp) + "°";
+                    document.getElementById('desc').innerText = data.weather[0].description;
+                    document.getElementById('humidity').innerText = data.main.humidity + "%";
+                    document.getElementById('wind').innerText = data.wind.speed + " m/s";
+                } else {
+                    alert("Location not found!");
+                }
+            } catch (e) {
+                alert("Server is currently offline.");
+            }
+        }
+
+        function getManualWeather() {
+            const city = document.getElementById('cityInput').value;
+            if(city) updateWeather(`/api/weather?city=${city}`);
+        }
+
+        function getAutoLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(p => {
+                    updateWeather(`/api/coord?lat=${p.coords.latitude}&lon=${p.coords.longitude}`);
+                }, () => alert("Permission denied."));
+            }
+        }
+    </script>
+</body>
+</html>
